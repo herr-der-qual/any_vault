@@ -7,3 +7,4 @@
 .claude
 .share
 __pycache__
+*.dump
