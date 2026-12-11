@@ -4,7 +4,7 @@
 # Installs:
 #   - base tools: git, curl, wget, ca-certificates, gnupg, rsync, nginx, openssl
 #   - Node.js 22 + npm (NodeSource)
-#   - Docker Engine + Compose plugin (get.docker.com)
+#   - Docker Engine + Compose plugin (official apt repo; get.docker.com fallback)
 #   - .env generated from .env.example if not exist yet
 #
 # Optionally obtain a Let's Encrypt certificate first (comma-separated domains):
@@ -85,11 +85,40 @@ install_node() {
 
 install_docker() {
     step "Installing Docker Engine + Compose plugin"
-    local tmp
-    tmp="$(mktemp)"
-    curl -fsSL https://get.docker.com -o "$tmp"
-    sh "$tmp"
-    rm -f "$tmp"
+
+    local distro="" codename=""
+    if [ -f /etc/os-release ]; then
+        . /etc/os-release
+        case "${ID:-}" in
+            ubuntu|linuxmint)
+                distro="ubuntu"
+                codename="${UBUNTU_CODENAME:-noble}"
+                ;;
+            debian|raspbian)
+                distro="debian"
+                codename="${VERSION_CODENAME:-bookworm}"
+                ;;
+        esac
+    fi
+
+    if [ -z "$distro" ]; then
+        # Unknown distro — fall back to the official convenience script.
+        local tmp
+        tmp="$(mktemp)"
+        curl -fsSL https://get.docker.com -o "$tmp"
+        sh "$tmp"
+        rm -f "$tmp"
+    else
+        local arch
+        arch="$(dpkg --print-architecture)"
+        install -m 0755 -d /etc/apt/keyrings
+        curl -fsSL "https://download.docker.com/linux/${distro}/gpg" -o /etc/apt/keyrings/docker.asc
+        chmod a+r /etc/apt/keyrings/docker.asc
+        echo "deb [arch=${arch} signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/${distro} ${codename} stable" \
+            > /etc/apt/sources.list.d/docker.list
+        apt-get update
+        apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+    fi
 
     # deploy.sh runs `docker compose` without sudo, so the deploy user needs
     # the docker group. SUDO_USER is set when the script is run via sudo.
