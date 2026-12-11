@@ -111,6 +111,10 @@ REST_FRAMEWORK = {
 
 SITE_URL = os.getenv('SITE_URL')
 
+# Behind the host's nginx, which terminates TLS and forwards these headers.
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+USE_X_FORWARDED_HOST = True
+
 LOGGING = {
     'version': 1,
     'disable_existing_loggers': False,
