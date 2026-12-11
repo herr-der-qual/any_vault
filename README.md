@@ -1,7 +1,7 @@
-# pre-install (create .env manually)
+# pre-install
 ```bash
-cp .env.example .env
 # edit .env: DB passwords, SECRET_KEY, ALLOWED_HOSTS, SITE_URL
+cp .env.example .env
 ```
 
 # install

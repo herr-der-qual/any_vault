@@ -1,19 +1,13 @@
 #!/usr/bin/env bash
 # Run as root:  sudo ./install.sh
-#
-# Pre-install: create .env manually first (cp .env.example .env, then edit it).
-#
+
 # Installs:
 #   - base tools: git, curl, wget, ca-certificates, gnupg, rsync, nginx, openssl
 #   - Node.js 22 + npm (NodeSource)
 #   - Docker Engine + Compose plugin (official apt repo; get.docker.com fallback)
 #
-# Optionally obtain a Let's Encrypt certificate first (comma-separated domains):
-#   sudo ./install.sh --cert any-vault.ru,www.any-vault.ru
-#
-# Optionally enable an nginx config from ./nginx (repeatable):
 #   sudo ./install.sh --nginx lan.conf
-#   sudo ./install.sh --nginx prod.conf
+#   sudo ./install.sh --nginx prod.conf --cert site.domain,www.site.domain
 #
 
 set -euo pipefail
