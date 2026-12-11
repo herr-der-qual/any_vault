@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Run as root:  sudo ./install.sh
 #
+# Pre-install: create .env manually first (cp .env.example .env, then edit it).
+#
 # Installs:
 #   - base tools: git, curl, wget, ca-certificates, gnupg, rsync, nginx, openssl
 #   - Node.js 22 + npm (NodeSource)
 #   - Docker Engine + Compose plugin (official apt repo; get.docker.com fallback)
-#   - .env generated from .env.example if not exist yet
 #
 # Optionally obtain a Let's Encrypt certificate first (comma-separated domains):
 #   sudo ./install.sh --cert any-vault.ru,www.any-vault.ru
@@ -21,7 +22,6 @@ set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ENV_FILE="$ROOT_DIR/.env"
-ENV_EXAMPLE="$ROOT_DIR/.env.example"
 NODE_MAJOR="${NODE_MAJOR:-22}"
 
 # ---------------------------------------------------------------------------
@@ -128,25 +128,14 @@ install_docker() {
     fi
 }
 
-setup_env() {
-    if [ -f "$ENV_FILE" ]; then
-        ok ".env already exists; leaving it untouched."
-        return 0
+check_env() {
+    if [ ! -f "$ENV_FILE" ]; then
+        echo "Error: $ENV_FILE not found." >&2
+        echo "Create it first:  cp .env.example .env   (then edit the values)." >&2
+        echo "See README.md for the pre-install step." >&2
+        exit 1
     fi
-
-    step "Generating .env from .env.example"
-    local db_pass secret
-    db_pass="$(openssl rand -hex 32)"
-    secret="$(openssl rand -hex 50)"
-
-    umask 077
-    sed -e "s|^SECRET_KEY=.*|SECRET_KEY=${secret}|" \
-        -e "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=${db_pass}|" \
-        -e "s|^DB_PASSWORD=.*|DB_PASSWORD=${db_pass}|" \
-        "$ENV_EXAMPLE" > "$ENV_FILE"
-    chmod 600 "$ENV_FILE"
-    ok "Created $ENV_FILE"
-    warn "Review SITE_URL / ALLOWED_HOSTS / CSRF_TRUSTED_ORIGINS in .env before deploying."
+    ok ".env found."
 }
 
 issue_cert() {
@@ -234,10 +223,10 @@ setup_nginx() {
 # ---------------------------------------------------------------------------
 info "Any Vault — bootstrap (install only; nothing is started)."
 
+check_env
 install_base
 install_node
 install_docker
-setup_env
 issue_cert
 setup_nginx
 
